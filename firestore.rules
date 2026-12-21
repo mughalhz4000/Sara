@@ -1,0 +1,409 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'mughalhz4000@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isLanguage(val) {
+      return val is string && val in ['en', 'es', 'fr', 'de', 'ar', 'ur', 'zh', 'ja'];
+    }
+
+    function isSentiment(val) {
+      return val is string && val in ['positive', 'neutral', 'concerned', 'urgent'];
+    }
+
+    function isPriority(val) {
+      return val is string && val in ['low', 'medium', 'high', 'urgent'];
+    }
+
+    function isTicketCategory(val) {
+      return val is string && val in ['billing', 'technical', 'account', 'onboarding', 'general'];
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'language', 'theme', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'language', 'theme', 'focusArea', 'seeded', 'jazzcashAccountTitle', 'jazzcashNumber', 'jazzcashIban', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isLanguage(data.language)
+        && data.theme is string && data.theme in ['light', 'dark']
+        && (!('focusArea' in data) || (data.focusArea is string && data.focusArea in ['support', 'operations', 'sales', 'product', 'general']))
+        && data.seeded is bool
+        && isOptionalString(data, 'jazzcashAccountTitle', 80)
+        && isOptionalString(data, 'jazzcashNumber', 24)
+        && isOptionalString(data, 'jazzcashIban', 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTicket(data) {
+      return data.keys().hasAll(['ownerId', 'customerName', 'subject', 'message', 'language', 'category', 'priority', 'status', 'sentiment', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'customerName', 'subject', 'message', 'language', 'category', 'priority', 'status', 'sentiment', 'aiDraft', 'translatedMessage', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && isLanguage(data.language)
+        && isTicketCategory(data.category)
+        && isPriority(data.priority)
+        && data.status is string && data.status in ['open', 'in_progress', 'resolved', 'escalated']
+        && isSentiment(data.sentiment)
+        && isOptionalString(data, 'aiDraft', 2000)
+        && isOptionalString(data, 'translatedMessage', 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'description', 'status', 'priority', 'category', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'description', 'status', 'priority', 'category', 'dueDate', 'assignee', 'sourceTicketId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1000
+        && data.status is string && data.status in ['todo', 'in_progress', 'review', 'done']
+        && isPriority(data.priority)
+        && data.category is string && data.category in ['support', 'operations', 'product', 'customer', 'analytics']
+        && isOptionalString(data, 'dueDate', 32)
+        && isOptionalString(data, 'assignee', 80)
+        && isOptionalString(data, 'sourceTicketId', 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'language', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'language', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && isLanguage(data.language)
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationMessage(data, convId) {
+      return data.keys().hasAll(['ownerId', 'conversationId', 'sender', 'text', 'language', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'conversationId', 'sender', 'text', 'language', 'sentiment', 'category', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.conversationId is string && data.conversationId == convId && isValidId(data.conversationId)
+        && data.sender is string && data.sender in ['user', 'sara']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 4000
+        && isLanguage(data.language)
+        && (!('sentiment' in data) || isSentiment(data.sentiment))
+        && (!('category' in data) || isTicketCategory(data.category))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRecommendation(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'rationale', 'category', 'impact', 'actionLabel', 'status', 'language', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'rationale', 'category', 'impact', 'actionLabel', 'suggestedTaskTitle', 'status', 'language', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.rationale is string && data.rationale.size() >= 1 && data.rationale.size() <= 600
+        && data.category is string && data.category in ['support', 'efficiency', 'retention', 'language', 'tasks']
+        && data.impact is string && data.impact in ['high', 'medium', 'low']
+        && data.actionLabel is string && data.actionLabel.size() >= 1 && data.actionLabel.size() <= 60
+        && isOptionalString(data, 'suggestedTaskTitle', 140)
+        && data.status is string && data.status in ['active', 'accepted', 'dismissed']
+        && isLanguage(data.language)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['ownerId', 'eventType', 'language', 'category', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'eventType', 'language', 'category', 'sentiment', 'responseTimeSec', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.eventType is string && data.eventType in [
+          'chat_turn',
+          'ticket_created',
+          'ticket_resolved',
+          'task_created',
+          'task_completed',
+          'recommendation_accepted',
+          'translation_used',
+          'payment_submitted',
+          'payment_verified'
+        ]
+        && isLanguage(data.language)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
+        && (!('sentiment' in data) || isSentiment(data.sentiment))
+        && (!('responseTimeSec' in data) || (data.responseTimeSec is number && data.responseTimeSec >= 0 && data.responseTimeSec <= 86400))
+        && data.createdAt is timestamp;
+    }
+
+    function isOptionalPlanPrice(data, key) {
+      return !(key in data) || (data[key] is int && data[key] >= 1 && data[key] <= 10000000);
+    }
+
+    function isOptionalNonEmptyString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() >= 1 && data[key].size() <= maxLen);
+    }
+
+    function isValidBillingConfig(data) {
+      return data.keys().hasAll(['accountTitle', 'jazzcashNumber', 'updatedAt'])
+        && data.keys().hasOnly([
+          'accountTitle',
+          'jazzcashNumber',
+          'jazzcashIban',
+          'starterName',
+          'starterPricePkr',
+          'starterSummary',
+          'growthName',
+          'growthPricePkr',
+          'growthSummary',
+          'enterpriseName',
+          'enterprisePricePkr',
+          'enterpriseSummary',
+          'updatedAt'
+        ])
+        && data.accountTitle is string && data.accountTitle.size() >= 1 && data.accountTitle.size() <= 80
+        && data.jazzcashNumber is string && data.jazzcashNumber.size() >= 7 && data.jazzcashNumber.size() <= 24
+        && isOptionalString(data, 'jazzcashIban', 40)
+        && isOptionalNonEmptyString(data, 'starterName', 40)
+        && isOptionalPlanPrice(data, 'starterPricePkr')
+        && isOptionalString(data, 'starterSummary', 220)
+        && isOptionalNonEmptyString(data, 'growthName', 40)
+        && isOptionalPlanPrice(data, 'growthPricePkr')
+        && isOptionalString(data, 'growthSummary', 220)
+        && isOptionalNonEmptyString(data, 'enterpriseName', 40)
+        && isOptionalPlanPrice(data, 'enterprisePricePkr')
+        && isOptionalString(data, 'enterpriseSummary', 220)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll(['brandName', 'announcementEnabled', 'billingPaused', 'updatedAt'])
+        && data.keys().hasOnly(['brandName', 'announcementEnabled', 'announcementText', 'supportContact', 'billingPaused', 'updatedAt'])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 40
+        && data.announcementEnabled is bool
+        && isOptionalString(data, 'announcementText', 240)
+        && isOptionalString(data, 'supportContact', 80)
+        && data.billingPaused is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentShape(data) {
+      return data.keys().hasAll(['ownerId', 'planId', 'planName', 'amountPkr', 'senderName', 'senderPhone', 'transactionId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'planId', 'planName', 'amountPkr', 'senderName', 'senderPhone', 'transactionId', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.planId is string && data.planId in ['starter', 'growth', 'enterprise']
+        && data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 60
+        && data.amountPkr is int && data.amountPkr >= 1 && data.amountPkr <= 10000000
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.senderPhone is string && data.senderPhone.size() >= 7 && data.senderPhone.size() <= 24
+        && data.transactionId is string && data.transactionId.size() >= 4 && data.transactionId.size() <= 64 && data.transactionId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isOptionalString(data, 'note', 400)
+        && data.status is string && data.status in ['pending', 'verified', 'rejected']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Workspace Profiles (no list allowed)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['language', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['focusArea', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['jazzcashAccountTitle', 'jazzcashNumber', 'jazzcashIban', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['jazzcashAccountTitle', 'jazzcashNumber', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // Customer Support Tickets
+    match /tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(ticketId)
+        && isValidTicket(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['priority', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['aiDraft', 'sentiment', 'priority', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['aiDraft', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['translatedMessage', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['subject', 'message', 'category', 'priority', 'status', 'sentiment', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(ticketId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Tasks
+    match /tasks/{taskId} {
+      allow get: if isSignedIn() && isValidId(taskId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(taskId)
+        && isValidTask(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['priority', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'status', 'priority', 'category', 'dueDate', 'assignee', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(taskId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Conversations & Master-Gated Messages
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(conversationId)
+        && isValidConversation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(conversationId)
+        && isValidConversation(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['language', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'messageCount', 'language', 'updatedAt'])
+        );
+      allow delete: if isVerified() && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(conversationId) && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(conversationId) && isValidId(messageId)
+          && isValidConversationMessage(incoming(), conversationId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(conversationId) && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Personalized Recommendations
+    match /recommendations/{recId} {
+      allow get: if isSignedIn() && isValidId(recId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(recId)
+        && isValidRecommendation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(recId)
+        && isValidRecommendation(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status == 'active'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status in ['accepted', 'dismissed'];
+      allow delete: if isVerified() && isValidId(recId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Append-only Real-Time Analytics Events
+    match /analyticsEvents/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(eventId)
+        && isValidAnalyticsEvent(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(eventId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Global Admin-Managed App & Billing Config (non-sensitive settings only)
+    match /appConfig/{docId} {
+      allow get: if isSignedIn() && (docId == 'billing' || docId == 'site');
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && incoming().updatedAt == request.time
+        && (
+          (docId == 'billing' && isValidBillingConfig(incoming()))
+          || (docId == 'site' && isValidSiteConfig(incoming()))
+        );
+      allow delete: if false;
+    }
+
+    // JazzCash Manual Payment Submissions (Admin Central Inbox)
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(paymentId)
+        && isValidPaymentShape(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(paymentId)
+        && isValidPaymentShape(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().status in ['pending', 'verified', 'rejected'];
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+  }
+}

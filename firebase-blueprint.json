@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user workspace preferences and onboarding metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "language": { "type": "string", "enum": ["en", "es", "fr", "de", "ar", "ur", "zh", "ja"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "focusArea": { "type": "string", "enum": ["support", "operations", "sales", "product", "general"] },
+        "seeded": { "type": "boolean" },
+        "jazzcashAccountTitle": { "type": "string", "maxLength": 80 },
+        "jazzcashNumber": { "type": "string", "maxLength": 24 },
+        "jazzcashIban": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "language", "theme", "seeded", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "A customer support ticket managed in Sara's Support Desk.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "language": { "type": "string", "enum": ["en", "es", "fr", "de", "ar", "ur", "zh", "ja"] },
+        "category": { "type": "string", "enum": ["billing", "technical", "account", "onboarding", "general"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "escalated"] },
+        "sentiment": { "type": "string", "enum": ["positive", "neutral", "concerned", "urgent"] },
+        "aiDraft": { "type": "string", "maxLength": 2000 },
+        "translatedMessage": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerName", "subject", "message", "language", "category", "priority", "status", "sentiment", "createdAt", "updatedAt"]
+    },
+    "WorkspaceTask": {
+      "title": "WorkspaceTask",
+      "description": "An actionable task tracked inside Sara's Task Manager.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "review", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "category": { "type": "string", "enum": ["support", "operations", "product", "customer", "analytics"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "assignee": { "type": "string", "maxLength": 80 },
+        "sourceTicketId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "description", "status", "priority", "category", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A multi-language conversation thread with Sara AI Assistant.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "language": { "type": "string", "enum": ["en", "es", "fr", "de", "ar", "ur", "zh", "ja"] },
+        "lastMessagePreview": { "type": "string", "maxLength": 200 },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "language", "lastMessagePreview", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "A single message turn within a Sara AI conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "conversationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sender": { "type": "string", "enum": ["user", "sara"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "language": { "type": "string", "enum": ["en", "es", "fr", "de", "ar", "ur", "zh", "ja"] },
+        "sentiment": { "type": "string", "enum": ["positive", "neutral", "concerned", "urgent"] },
+        "category": { "type": "string", "enum": ["billing", "technical", "account", "onboarding", "general"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "conversationId", "sender", "text", "language", "createdAt"]
+    },
+    "Recommendation": {
+      "title": "Recommendation",
+      "description": "A personalized action recommendation generated by Sara AI Assistant.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "rationale": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "category": { "type": "string", "enum": ["support", "efficiency", "retention", "language", "tasks"] },
+        "impact": { "type": "string", "enum": ["high", "medium", "low"] },
+        "actionLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "suggestedTaskTitle": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["active", "accepted", "dismissed"] },
+        "language": { "type": "string", "enum": ["en", "es", "fr", "de", "ar", "ur", "zh", "ja"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "rationale", "category", "impact", "actionLabel", "status", "language", "createdAt", "updatedAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Compact event record used to compute real-time dashboard analytics.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "enum": ["chat_turn", "ticket_created", "ticket_resolved", "task_created", "task_completed", "recommendation_accepted", "translation_used", "payment_submitted", "payment_verified"] },
+        "language": { "type": "string", "enum": ["en", "es", "fr", "de", "ar", "ur", "zh", "ja"] },
+        "category": { "type": "string", "maxLength": 40 },
+        "sentiment": { "type": "string", "enum": ["positive", "neutral", "concerned", "urgent"] },
+        "responseTimeSec": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "eventType", "language", "category", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Manual JazzCash payment submission awaiting or completed verification.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planId": { "type": "string", "enum": ["starter", "growth", "enterprise"] },
+        "planName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "amountPkr": { "type": "integer" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "transactionId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "note": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "planId", "planName", "amountPkr", "senderName", "senderPhone", "transactionId", "status", "createdAt", "updatedAt"]
+    },
+    "BillingConfig": {
+      "title": "BillingConfig",
+      "description": "Shared non-sensitive JazzCash receiving account and plan pricing managed exclusively by the admin.",
+      "type": "object",
+      "properties": {
+        "accountTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "jazzcashNumber": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "jazzcashIban": { "type": "string", "maxLength": 40 },
+        "starterName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "starterPricePkr": { "type": "integer" },
+        "starterSummary": { "type": "string", "maxLength": 220 },
+        "growthName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "growthPricePkr": { "type": "integer" },
+        "growthSummary": { "type": "string", "maxLength": 220 },
+        "enterpriseName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "enterprisePricePkr": { "type": "integer" },
+        "enterpriseSummary": { "type": "string", "maxLength": 220 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["accountTitle", "jazzcashNumber", "updatedAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Global workspace branding, announcement banner, and support contact managed exclusively by the admin.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string", "maxLength": 240 },
+        "supportContact": { "type": "string", "maxLength": 80 },
+        "billingPaused": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "announcementEnabled", "billingPaused", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private workspace settings keyed by authenticated user UID."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer support tickets owned by the authenticated user."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WorkspaceTask" },
+      "description": "Tasks owned by the authenticated user."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Sara AI Assistant conversation threads owned by the authenticated user."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Individual messages belonging to an owner-verified conversation."
+    },
+    "/recommendations/{recId}": {
+      "schema": { "$ref": "#/entities/Recommendation" },
+      "description": "Personalized recommendations generated for the authenticated user."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Real-time workspace event log scoped to the authenticated user."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "JazzCash manual payment submissions created by users and reviewed centrally by the admin."
+    },
+    "/appConfig/{docId}": {
+      "schema": { "$ref": "#/entities/BillingConfig" },
+      "description": "Shared global configuration docs ('billing' using BillingConfig and 'site' using SiteConfig), readable by signed-in users and writable only by the verified admin."
+    }
+  }
+}
